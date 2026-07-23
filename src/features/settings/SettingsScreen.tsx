@@ -9,6 +9,8 @@ import { Card } from '../../components/Card';
 import { Pill } from '../../components/Pill';
 import { hasUpdate, isDownloaded, packages, projects, type FieldPackage } from '../../mock/data';
 import { useQueue } from '../../state/queue';
+import { useAuth } from '../auth/session';
+import { API_BASE_URL } from '../../config';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
 
@@ -31,13 +33,17 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 export function SettingsScreen({ navigation }: Props) {
   const [tick, setTick] = useState(0);
   const { pendingCount } = useQueue();
+  const { user, mock, logout: signOut } = useAuth();
   const refresh = () => setTick((n) => n + 1);
 
   const downloaded = Object.values(packages).filter(isDownloaded);
   const storage = downloaded.reduce((mb, p) => mb + sizeMb(p.sizeLabel), 0);
 
   function logout() {
-    const go = () => navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
+    const go = () => {
+      void signOut();
+      navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
+    };
     if (pendingCount > 0) {
       Alert.alert(
         'Relevamientos sin sincronizar',
@@ -68,8 +74,10 @@ export function SettingsScreen({ navigation }: Props) {
                 <Ionicons name="person-outline" size={18} color="#1f6c4e" />
               </View>
               <View className="flex-1">
-                <Text className="text-[13px] font-medium text-ink-800">perito@estudio.com</Text>
-                <Text className="text-[11px] text-ink-500">Identidad global · 2 organizaciones</Text>
+                <Text className="text-[13px] font-medium text-ink-800">{user?.email ?? 'Sin sesión'}</Text>
+                <Text className="text-[11px] text-ink-500">
+                  {mock ? 'Modo demo (datos de ejemplo)' : `Conectado a ${API_BASE_URL}`}
+                </Text>
               </View>
             </View>
             <Pressable onPress={logout} className="mt-3 flex-row items-center gap-2 border-t border-ink-100 pt-3 active:opacity-60">

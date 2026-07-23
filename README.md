@@ -88,6 +88,36 @@ La cola de sync vive en memoria (se pierde al recargar). Los tipos de `mock/data
 `state/queue.tsx` ya están modelados como los del backend para que conectar la API sea
 un reemplazo, no una reescritura.
 
+## Conexión al backend (Fase 1)
+
+La app arranca en **modo demo (mock)**: sin `API_BASE_URL`, no pega a la red y sigue
+navegable con datos de ejemplo. Para conectar al backend real (`platform`), definí la
+URL:
+
+```bash
+EXPO_PUBLIC_API_URL=http://localhost:5199 npm start   # web / iOS sim
+# emulador Android: http://10.0.2.2:5199
+# teléfono físico:  http://<IP-de-tu-PC>:5199  (misma red)
+```
+
+Necesitás el backend corriendo: en `../platform`, Docker Desktop + `docker compose up -d`
+(Postgres :5439) y la API (`.\run-all.ps1` o `dotnet run`). Usuarios dev sembrados:
+`user@demo.com` / `user1234`.
+
+**Qué quedó conectado (capa `src/shared/api` + `src/features/{auth,core,field}`):**
+
+- **Login real (JWT)** + sesión persistida (`expo-secure-store`, `localStorage` en web),
+  `GET /api/auth/me`, **refresh transparente** en 401 y **logout**.
+- Cliente HTTP con `Authorization` + `X-Organization-Id` por request, errores tipados.
+- API tipada lista para el resto: `coreApi.organizations()` (cross-org, resuelve el
+  "home por membresía"), `fieldApi.myPackages(orgId)`, `myTasks(orgId)`,
+  `latestManifest()`, `syncSurveys()`.
+
+**Qué sigue en modo local (Fase 2+):** las pantallas de paquetes/tareas/mapa/relevar aún
+usan el modelo local; falta mapear el **manifiesto → modelo** y cachear en SQLite. La
+capa de API ya está para consumir. El flujo real de la Fase 1 (login + orgs) requiere la
+base levantada para verificarlo end-to-end.
+
 ## Decisiones tomadas
 
 - **Home por membresía** (autoservicio): el relevador ve paquetes de todo proyecto donde
@@ -101,8 +131,8 @@ un reemplazo, no una reescritura.
 
 | Fase | Qué agrega |
 |---|---|
-| **1** | Login real (JWT) + `packages/mine` + `tasks/mine` |
-| **2** | Descarga real: manifiesto → SQLite + cache de features (`featuresUrl`) |
+| **1** ✅ | Login real (JWT) + sesión + refresh + capa de API (auth/orgs/field) |
+| **2** | Datos reales: `packages/mine` + `tasks/mine`, manifiesto → modelo + cache SQLite |
 | **3** | Formulario dinámico real + GPS + fotos, guardado en cola local |
 | **4** | Sync batch idempotente + reintentos (**cierra el loop**) |
 | **5** | Mapa offline real (MapLibre + tiles del área a disco) |

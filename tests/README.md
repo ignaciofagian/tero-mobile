@@ -18,6 +18,8 @@ tests/
                                  syncAll, clientId (uuid v4)
   survey/  SurveyField.test.tsx Formulario interactivo: cambiar un select, escribir
                                  en un número, toggle, agregar foto, firmar
+  api/     client.test.ts       Cliente HTTP: headers Authorization + X-Organization-Id,
+                                 refresh transparente en 401, ApiError con code/message
 ```
 
 ## Convenciones
