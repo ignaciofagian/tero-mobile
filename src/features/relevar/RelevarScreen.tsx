@@ -9,6 +9,8 @@ import { Screen } from '../../components/Screen';
 import { TopBar } from '../../components/TopBar';
 import { Card } from '../../components/Card';
 import { Pill } from '../../components/Pill';
+import { ManifestPending } from '../../components/ManifestPending';
+import { USE_MOCK } from '../../config';
 import { forms, packages, type Form, type FormGeometryMode } from '../../mock/data';
 
 type Props = CompositeScreenProps<
@@ -23,6 +25,7 @@ const MODE: Record<FormGeometryMode, { label: string; icon: keyof typeof Ionicon
 };
 
 export function RelevarScreen({ navigation, route }: Props) {
+  if (!USE_MOCK) return <ManifestPending title="Relevar" />;
   const { packageId } = route.params;
   const pkg = packages[packageId];
 

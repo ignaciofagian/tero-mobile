@@ -6,6 +6,8 @@ import type { RootStackParamList } from '../../navigation/types';
 import { Screen } from '../../components/Screen';
 import { TopBar } from '../../components/TopBar';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { ManifestPending } from '../../components/ManifestPending';
+import { USE_MOCK } from '../../config';
 import { features, forms, tasks } from '../../mock/data';
 import { useQueue } from '../../state/queue';
 import { initialValue, SurveyField, type FieldValue } from './SurveyField';
@@ -13,6 +15,7 @@ import { initialValue, SurveyField, type FieldValue } from './SurveyField';
 type Props = NativeStackScreenProps<RootStackParamList, 'Survey'>;
 
 export function SurveyScreen({ navigation, route }: Props) {
+  if (!USE_MOCK) return <ManifestPending title="Relevamiento" onBack={() => navigation.goBack()} />;
   const { formId, featureId, taskId } = route.params;
   const form = forms[formId];
   const feature = featureId ? features[featureId] : undefined;

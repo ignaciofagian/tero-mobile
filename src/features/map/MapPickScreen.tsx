@@ -6,6 +6,8 @@ import type { RootStackParamList } from '../../navigation/types';
 import { Screen } from '../../components/Screen';
 import { TopBar } from '../../components/TopBar';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { ManifestPending } from '../../components/ManifestPending';
+import { USE_MOCK } from '../../config';
 import { features, forms, packages } from '../../mock/data';
 import { MapLibreView } from './MapLibreView';
 import { packageMapFeatures } from './packageFeatures';
@@ -17,6 +19,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'MapPick'>;
  * capa objetivo (el resto queda de fondo) y elegís el elemento a relevar.
  */
 export function MapPickScreen({ navigation, route }: Props) {
+  if (!USE_MOCK) return <ManifestPending title="Elegir elemento" onBack={() => navigation.goBack()} />;
   const { packageId, formId } = route.params;
   const pkg = packages[packageId];
   const form = forms[formId];

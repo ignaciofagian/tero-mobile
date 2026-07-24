@@ -6,6 +6,8 @@ import type { RootStackParamList } from '../../navigation/types';
 import { Screen } from '../../components/Screen';
 import { TopBar } from '../../components/TopBar';
 import { Card } from '../../components/Card';
+import { ManifestPending } from '../../components/ManifestPending';
+import { USE_MOCK } from '../../config';
 import { packages, projects } from '../../mock/data';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PackageDownload'>;
@@ -24,6 +26,7 @@ function Row({ icon, label, sub, done }: { icon: keyof typeof Ionicons.glyphMap;
 }
 
 export function PackageDownloadScreen({ navigation, route }: Props) {
+  if (!USE_MOCK) return <ManifestPending title="Descargar paquete" onBack={() => navigation.goBack()} />;
   const pkg = packages[route.params.packageId];
   const project = projects[pkg.projectId];
   const [progress, setProgress] = useState(0);

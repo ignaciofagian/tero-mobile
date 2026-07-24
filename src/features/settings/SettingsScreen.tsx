@@ -10,7 +10,8 @@ import { Pill } from '../../components/Pill';
 import { hasUpdate, isDownloaded, packages, projects, type FieldPackage } from '../../mock/data';
 import { useQueue } from '../../state/queue';
 import { useAuth } from '../auth/session';
-import { API_BASE_URL } from '../../config';
+import { useOrg } from '../core/orgContext';
+import { API_BASE_URL, USE_MOCK } from '../../config';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
 
@@ -34,6 +35,7 @@ export function SettingsScreen({ navigation }: Props) {
   const [tick, setTick] = useState(0);
   const { pendingCount } = useQueue();
   const { user, mock, logout: signOut } = useAuth();
+  const { orgs, activeOrgId, setActiveOrgId } = useOrg();
   const refresh = () => setTick((n) => n + 1);
 
   const downloaded = Object.values(packages).filter(isDownloaded);
@@ -87,6 +89,27 @@ export function SettingsScreen({ navigation }: Props) {
           </Card>
         </Section>
 
+        {!USE_MOCK && orgs.length > 0 ? (
+          <Section title="Organización">
+            {orgs.map((o) => (
+              <Card key={o.id} className="mb-2">
+                <Pressable
+                  onPress={() => setActiveOrgId(o.id)}
+                  className="flex-row items-center gap-3 active:opacity-60"
+                >
+                  <Ionicons
+                    name={o.id === activeOrgId ? 'radio-button-on' : 'radio-button-off'}
+                    size={18}
+                    color={o.id === activeOrgId ? '#1f6c4e' : '#a9b5af'}
+                  />
+                  <Text className="text-[13px] text-ink-800">{o.name}</Text>
+                </Pressable>
+              </Card>
+            ))}
+          </Section>
+        ) : null}
+
+        {USE_MOCK ? (
         <Section title={`Paquetes en el teléfono · ${storage.toFixed(0)} MB`}>
           {downloaded.length === 0 ? (
             <Text className="text-[12px] text-ink-400">No hay paquetes descargados.</Text>
@@ -117,6 +140,7 @@ export function SettingsScreen({ navigation }: Props) {
             ))
           )}
         </Section>
+        ) : null}
 
         <Section title="Acerca de">
           <Card>

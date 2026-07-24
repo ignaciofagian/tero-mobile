@@ -9,6 +9,8 @@ import { Screen } from '../../components/Screen';
 import { TopBar } from '../../components/TopBar';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { Pill } from '../../components/Pill';
+import { ManifestPending } from '../../components/ManifestPending';
+import { USE_MOCK } from '../../config';
 import { features, forms, packages } from '../../mock/data';
 import { MapLibreView } from './MapLibreView';
 import { packageMapFeatures } from './packageFeatures';
@@ -19,6 +21,7 @@ type Props = CompositeScreenProps<
 >;
 
 export function FieldMapScreen({ navigation, route }: Props) {
+  if (!USE_MOCK) return <ManifestPending title="Mapa de campo" />;
   const { packageId } = route.params;
   const pkg = packages[packageId];
   const mapFeatures = useMemo(() => packageMapFeatures(pkg), [pkg]);

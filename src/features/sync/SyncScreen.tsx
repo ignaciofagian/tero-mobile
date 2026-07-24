@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '../../components/Screen';
@@ -9,7 +9,17 @@ import { PrimaryButton } from '../../components/PrimaryButton';
 import { useQueue } from '../../state/queue';
 
 export function SyncScreen() {
-  const { drafts, pendingCount, syncAll } = useQueue();
+  const { drafts, pendingCount, syncAll, syncing } = useQueue();
+  const [error, setError] = useState<string | null>(null);
+
+  async function onSync() {
+    setError(null);
+    try {
+      await syncAll();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo sincronizar.');
+    }
+  }
 
   return (
     <Screen>
@@ -71,7 +81,18 @@ export function SyncScreen() {
 
       {pendingCount > 0 ? (
         <View className="border-t border-ink-200 bg-white px-4 pb-6 pt-3">
-          <PrimaryButton label={`Sincronizar (${pendingCount})`} icon="cloud-upload-outline" onPress={syncAll} />
+          {error ? (
+            <View className="mb-2 flex-row items-center gap-2 rounded-lg bg-clay-50 px-3 py-2.5">
+              <Ionicons name="alert-circle-outline" size={15} color="#a3312a" />
+              <Text className="flex-1 text-[12px] text-clay-600">{error}</Text>
+            </View>
+          ) : null}
+          <PrimaryButton
+            label={syncing ? 'Sincronizando…' : `Sincronizar (${pendingCount})`}
+            icon={syncing ? undefined : 'cloud-upload-outline'}
+            onPress={onSync}
+            disabled={syncing}
+          />
         </View>
       ) : null}
     </Screen>
