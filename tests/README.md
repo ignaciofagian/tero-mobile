@@ -1,6 +1,6 @@
 # tests
 
-Tests automatizados de **tero-app** — Jest (`jest-expo`) + React Native Testing
+Tests automatizados de **tero-mobile** — Jest (`jest-expo`) + React Native Testing
 Library.
 
 ```bash

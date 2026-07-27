@@ -1,4 +1,4 @@
-# tero-app
+# tero-mobile
 
 App móvil de **Tero** — la herramienta de **campo** de la plataforma: el relevador
 en el terreno (perito, cuadrilla, técnico) carga datos georreferenciados **offline**
