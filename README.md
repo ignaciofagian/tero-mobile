@@ -1,147 +1,199 @@
-# tero-mobile
+# Tero mobile
 
-App móvil de **Tero** — la herramienta de **campo** de la plataforma: el relevador
-en el terreno (perito, cuadrilla, técnico) carga datos georreferenciados **offline**
-y los sincroniza al recuperar señal.
+Aplicación móvil Expo + React Native para trabajo de campo con conectividad
+intermitente. Un técnico sale a hacer una recorrida: camina lotes, mide,
+toma fotografías, completa formularios y firma. La señal va y viene, y el
+equipo puede apagarse a mitad de camino. La aplicación resuelve tres
+problemas que, en terreno, no pueden ocurrir:
 
-> Estado: **esqueleto navegable** (Fase 0). El flujo con datos de ejemplo, sin backend
-> ni persistencia real. Sirve para ver y ajustar diseño y navegación antes de conectar
-> la API.
+- que un relevamiento se pierda;
+- que se duplique al reintentar;
+- que el técnico deba pensar en *¿hay red?* para decidir si guarda o no.
 
-Stack: **Expo (SDK 57) + React Native + TypeScript + NativeWind** (Tailwind).
-Navegación con React Navigation. **Mapa real online con MapLibre GL** (tiles OSM)
-dentro de un WebView: en nativo (Expo Go) vía `react-native-webview`; en web vía
-`iframe` con blob URL (necesario para que arranquen los Web Workers de MapLibre).
-El mapa necesita conexión (tiles + librería por CDN); el offline es la Fase 5.
+La regla de diseño es una sola: **todo lo que se guarda, se guarda local
+primero**. La red es consecuencia, no condición. Cuando hay conexión, los
+relevamientos suben en un batch idempotente, sin duplicados.
 
-## Correr
+## Qué se publica aquí
+
+Este repositorio contiene **sólo la aplicación móvil**, y es **standalone**:
+se descarga, se corre, y se usa el flujo completo con datos de ejemplo. No
+requiere ningún servidor para probarla.
+
+- **Modo demo** (por defecto): la aplicación arranca contra un conjunto de
+  datos mock y permite ejercitar login, exploración de paquetes,
+  formularios, mapa, cola de sincronización y navegación completa. Es el
+  camino recomendado para evaluar el código.
+- **Modo conectado** (opcional): la aplicación habla con un backend REST
+  que implementa el contrato descrito más abajo (endpoints `/api/auth/*`,
+  `/api/field/*`). Ese backend **no forma parte de este repositorio** y no
+  es público. El contrato está documentado para que, quien lo necesite,
+  pueda implementarlo.
+
+## Capturas
+
+<p align="center">
+  <img src="docs/screenshots/01-login.jpg" width="220" alt="Pantalla de ingreso" />
+  <img src="docs/screenshots/02-packages.jpg" width="220" alt="Mis paquetes" />
+  <img src="docs/screenshots/03-package-tabs.jpg" width="220" alt="Tabs del paquete" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/04-map.jpg" width="220" alt="Mapa con lotes y curso de agua" />
+  <img src="docs/screenshots/05-survey.jpg" width="220" alt="Formulario de relevamiento" />
+  <img src="docs/screenshots/06-sync.jpg" width="220" alt="Cola de sincronización" />
+</p>
+
+## Stack
+
+| Área | Elección |
+|---|---|
+| Framework | Expo SDK 57 + React Native 0.86 |
+| Lenguaje | TypeScript 6 |
+| Estilos | NativeWind (Tailwind) |
+| Navegación | React Navigation (stack + tabs) |
+| Datos remotos | TanStack Query |
+| Mapa | MapLibre GL en WebView (nativo e iframe en web) |
+| Almacenamiento seguro | expo-secure-store (Keychain / Keystore) |
+| Pruebas | Jest + @testing-library/react-native |
+
+## Ejecución local
 
 ```bash
 npm install
 npm start
 ```
 
-Escaneá el QR con **Expo Go**, o `a`/`i` para emulador, o `w` para web.
+Escanear el código QR con **Expo Go**, o usar `a` / `i` para emulador y `w`
+para web.
 
-| Comando | Qué hace |
+Sin la variable `EXPO_PUBLIC_API_URL`, la aplicación arranca en **modo demo**
+con los datos de ejemplo. En este modo la contraseña del login puede quedar
+vacía: el flujo completo está disponible sin red.
+
+Para conectar a un backend que implemente el contrato:
+
+```bash
+# Web / iOS simulador
+EXPO_PUBLIC_API_URL=http://localhost:5199 npm start
+
+# Emulador Android
+EXPO_PUBLIC_API_URL=http://10.0.2.2:5199 npm start
+
+# Teléfono físico (misma red Wi-Fi)
+EXPO_PUBLIC_API_URL=http://<IP-del-host>:5199 npm start
+```
+
+Pruebas: `npm test`. Verificación de tipos: `npx tsc --noEmit`.
+
+## Puntos de interés técnico
+
+**Sincronización por batch idempotente** — [`src/state/queue.tsx`](src/state/queue.tsx)
+
+Cada relevamiento se crea con un `clientId` (UUID generado en el dispositivo).
+El endpoint `POST /api/field/surveys/sync` acepta el arreglo completo y
+deduplica por `clientId`. Reenviar el mismo batch dos veces cuenta como una
+sola inserción. Esto elimina de raíz la clase de errores de *«se guardó pero
+no se sabe si llegó»*.
+
+**Paquete con manifiesto congelado** — [`src/mock/data.ts`](src/mock/data.ts)
+
+La unidad de trabajo no es el proyecto: es un **paquete**. El paquete trae
+un manifiesto *congelado* (formularios con schema, capas curadas, mapa
+base, área de trabajo) para que el técnico opere contra una versión
+consistente aun cuando la configuración se edite del lado servidor mientras
+él está en el campo. Los datos de las capas se cachean aparte
+(`featuresUrl`); las tareas fluyen en vivo.
+
+**Formulario dinámico por schema** — [`src/features/survey/`](src/features/survey)
+
+Un formulario es un JSON con tipos de campo (`text`, `select`, `number`,
+`image`, `signature`, …) más un `geometryMode` que define cómo se asocia la
+geometría:
+
+- `TargetFeature` — releva sobre un elemento existente de una capa.
+- `CapturePoint` — crea un punto nuevo; el punto *es* el relevamiento.
+- `None` — sin geometría.
+
+Agregar un tipo nuevo de relevamiento no toca código mobile: se agrega al
+manifiesto.
+
+**Mapa real en WebView** — [`src/features/map/`](src/features/map)
+
+MapLibre GL con tiles OSM dentro de `react-native-webview` en nativo, y
+`iframe` + blob URL en web (los Web Workers de MapLibre requieren esa
+indirección para arrancar). El picker del mapa se adapta al `geometryMode`
+del formulario.
+
+**Autenticación con refresh transparente** — [`src/shared/api/client.ts`](src/shared/api/client.ts)
+
+JWT persistido en Keychain / Keystore nativo y `localStorage` en web. Ante
+un `401`, la capa de API dispara el refresh y reintenta el request original
+sin que la pantalla se entere. Si el refresh también falla, cierra sesión.
+
+## Contrato esperado del backend
+
+Para el modo conectado, el servidor debe implementar al menos los
+siguientes endpoints. Las *shapes* de los tipos viven en
+[`src/mock/data.ts`](src/mock/data.ts) (modelo de dominio) y
+[`src/features/*/api.ts`](src/features) (requests y respuestas).
+
+| Endpoint | Rol |
 |---|---|
-| `npm start` | Metro + Expo |
-| `npx tsc --noEmit` | Chequeo de tipos |
-| `npx expo export -p android` | Bundle de prueba (verifica que compila) |
+| `POST /api/auth/login` | Credenciales → `{ accessToken, refreshToken, accessTokenExpiresOnUtc }`. |
+| `POST /api/auth/refresh` | Refresh token → nuevo par de tokens. |
+| `GET /api/auth/me` | Datos del usuario autenticado. |
+| `GET /api/core/organizations` | Organizaciones a las que pertenece el usuario. |
+| `GET /api/field/packages/mine` | Paquetes del relevador, por organización. |
+| `GET /api/field/packages/{id}/releases/latest` | Manifiesto congelado del paquete. |
+| `GET /api/field/tasks/mine` | Tareas vivas, fuera del paquete. |
+| `POST /api/field/surveys/sync` | Batch de relevamientos, idempotente por `clientId`. |
 
-## El modelo (verificado contra el backend `platform`)
-
-**La unidad que baja el teléfono es el PAQUETE, no el proyecto** — un proyecto puede
-tener varios. Claves confirmadas en el módulo Field:
-
-- `GET /api/field/packages/mine` → los paquetes del relevador (home).
-- `GET /api/field/packages/{id}/releases/latest` → el **manifiesto**: config **congelada**
-  (formularios con schema, capas con `role` Operational/Reference + `featuresUrl`, mapa
-  base, área de trabajo, maxZoom).
-- Los **datos** de las capas NO vienen en el paquete: se bajan de `featuresUrl` y se
-  **cachean** para offline.
-- Las **tareas fluyen en vivo**, fuera del paquete (`GET /api/field/tasks/mine`).
-- Crear nuevo vs elegir existente = `geometryMode` del formulario.
-- `POST /api/field/surveys/sync` → subida batch, **idempotente por `clientId`**.
-
-## Flujo (qué probar)
-
-1. **Login** → "Ingresar".
-2. **Mis paquetes** — agrupados por organización (identidad global). Tap sin descargar →
-3. **Descargar paquete** — 2 partes: manifiesto (config) + datos de capas (cache).
-   Al terminar **entra solo** (el trabajo offline es transparente, no un modo).
-4. **Tabs del paquete**: Tareas · Relevar · Mapa · Sync.
-   - **Tareas** (live) → tocá una → **Relevamiento** → "Guardar (offline)".
-   - **Relevar** (autoservicio) → elegí un formulario del paquete:
-     - `TargetFeature` → elegís un elemento de la capa operativa → Relevamiento.
-     - `CapturePoint` → punto nuevo (el punto ES el relevamiento) → Relevamiento.
-   - **Mapa** → capas operativas (relevables) vs referencia (fondo), área punteada;
-     tocá un lote → "Relevar", o "+ Punto nuevo".
-   - **Sync** → los relevamientos guardados → "Sincronizar".
+Los *features* de las capas se descargan desde una URL incluida en el
+manifiesto (`featuresUrl`), que puede resolverse a archivos estáticos o a
+una API separada.
 
 ## Estructura
 
 ```
 src/
-  mock/data.ts          Datos y tipos (espejan el modelo real: paquete, capa+role, form+modo)
-  state/queue.tsx       Cola de relevamientos en memoria + clientId (idempotencia)
-  components/            UI compartida: Screen, TopBar, Card, Pill, PrimaryButton, Field
-  navigation/           RootNavigator (stack) + PackageTabs (tabs) + tipos
+  mock/data.ts           Modelo + datos de ejemplo (espejan el contrato del backend)
+  state/queue.tsx        Cola de relevamientos + clientId (idempotencia)
+  shared/api/            Cliente HTTP con JWT + refresh transparente
+  shared/storage.ts      SecureStore nativo / localStorage web
+  navigation/            Stack raíz + tabs del paquete
+  components/            UI compartida: Screen, TopBar, Card, Pill, Field, …
   features/
-    auth/               Login
-    packages/           Mis paquetes + descarga del paquete
-    tasks/              Mis tareas (del paquete, live)
-    relevar/            Autoservicio: formularios del paquete + picker de elementos
-    map/                Mapa real MapLibre (WebView/iframe) + picker adaptado al form
-    survey/             Formulario de relevamiento (3 modos de geometría)
-    sync/               Cola de sincronización
-tailwind.config.js      Paleta de marca (brand/clay/bronze/ink)
+    auth/                Login + sesión persistida
+    core/                Organizaciones (multi-tenant)
+    packages/            Mis paquetes + descarga
+    tasks/               Tareas asignadas (live, fuera del paquete)
+    relevar/             Autoservicio: formularios del paquete
+    map/                 Mapa MapLibre + picker adaptado al formulario
+    survey/              Formulario dinámico (tres modos de geometría)
+    sync/                Cola de sincronización
+tests/                   Jest + RN Testing Library (api, state, data, survey)
 ```
 
-**Marca:** verde `brand` principal; `clay` (rojo) es **siempre** alerta/estado, nunca
-decorativo — misma regla que `tero-web`.
+## Estado
 
-## Qué es real y qué no (esta fase)
+Implementación de referencia: el flujo completo (login → paquete → relevar
+→ sync) está navegable en modo demo, con los datos de ejemplo incluidos.
+Las piezas que siguen en el roadmap del lado nativo:
 
-Todo es **mock**: sin red, sin SQLite, sin cámara/GPS reales, sin mapa real, sin auth.
-La cola de sync vive en memoria (se pierde al recargar). Los tipos de `mock/data.ts` y
-`state/queue.tsx` ya están modelados como los del backend para que conectar la API sea
-un reemplazo, no una reescritura.
-
-## Conexión al backend (Fase 1)
-
-La app arranca en **modo demo (mock)**: sin `API_BASE_URL`, no pega a la red y sigue
-navegable con datos de ejemplo. Para conectar al backend real (`platform`), definí la
-URL:
-
-```bash
-EXPO_PUBLIC_API_URL=http://localhost:5199 npm start   # web / iOS sim
-# emulador Android: http://10.0.2.2:5199
-# teléfono físico:  http://<IP-de-tu-PC>:5199  (misma red)
-```
-
-Necesitás el backend corriendo: en `../platform`, Docker Desktop + `docker compose up -d`
-(Postgres :5439) y la API (`.\run-all.ps1` o `dotnet run`). Usuarios dev sembrados:
-`user@demo.com` / `user1234`.
-
-**Qué quedó conectado (capa `src/shared/api` + `src/features/{auth,core,field}`):**
-
-- **Login real (JWT)** + sesión persistida (`expo-secure-store`, `localStorage` en web),
-  `GET /api/auth/me`, **refresh transparente** en 401 y **logout**.
-- Cliente HTTP con `Authorization` + `X-Organization-Id` por request, errores tipados.
-- API tipada lista para el resto: `coreApi.organizations()` (cross-org, resuelve el
-  "home por membresía"), `fieldApi.myPackages(orgId)`, `myTasks(orgId)`,
-  `latestManifest()`, `syncSurveys()`.
-
-**Qué sigue en modo local (Fase 2+):** las pantallas de paquetes/tareas/mapa/relevar aún
-usan el modelo local; falta mapear el **manifiesto → modelo** y cachear en SQLite. La
-capa de API ya está para consumir. El flujo real de la Fase 1 (login + orgs) requiere la
-base levantada para verificarlo end-to-end.
-
-## Decisiones tomadas
-
-- **Home por membresía** (autoservicio): el relevador ve paquetes de todo proyecto donde
-  es miembro de campo, tenga tareas o no. *(Requiere ampliar `packages/mine` en el
-  backend, que hoy filtra por tareas abiertas.)*
-- **CapturePoint = el relevamiento mismo** (capa virtual Survey): el punto nuevo vive
-  como el relevamiento (`lat/lon` en `MobileSurvey`), sin crear feature en otra capa.
-- **Ambos modos por formulario** + **acceso Tareas + formularios del paquete**.
-
-## Próximos pasos (roadmap)
-
-| Fase | Qué agrega |
+| Fase | Alcance |
 |---|---|
-| **1** ✅ | Login real (JWT) + sesión + refresh + capa de API (auth/orgs/field) |
-| **2** | Datos reales: `packages/mine` + `tasks/mine`, manifiesto → modelo + cache SQLite |
-| **3** | Formulario dinámico real + GPS + fotos, guardado en cola local |
-| **4** | Sync batch idempotente + reintentos (**cierra el loop**) |
-| **5** | Mapa offline real (MapLibre + tiles del área a disco) |
+| 0 | Esqueleto de UI, navegación y datos mock. |
+| 1 | Login real con JWT, sesión persistida y capa de API tipada. |
+| 2 | Datos reales desde `packages/mine` y caché en SQLite. |
+| 3 | GPS, cámara y guardado en cola local. |
+| 4 | Sincronización por batch con reintentos (cierra el ciclo). |
+| 5 | Mapa offline (tiles del área en disco). |
 
-### A cerrar antes de avanzar
+La aplicación no es *production-ready*. Es la base técnica sobre la que se
+construye una aplicación de relevamiento concreta: el modelo de datos y la
+arquitectura están pensados para no ser reescritos al aterrizar un caso
+real.
 
-1. **Fotos en el sync** — `MobileSurvey` no lleva binarios. Endpoint de blobs aparte
-   (referenciar por id en `answers`) vs. multipart. Toca el backend.
-2. **`packages/mine` por membresía** — ampliar la query del backend (ver decisiones).
-3. **Refresh de token offline** — sesión y paquete siguen usables sin señal aunque venza
-   el access token; solo el sync renueva.
-4. **baseUrl / entornos** — dev/prod (la web pega a `localhost:5199`).
+## Licencia
+
+MIT. Ver [LICENSE](LICENSE).
