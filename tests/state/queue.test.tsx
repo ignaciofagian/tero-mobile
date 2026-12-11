@@ -5,9 +5,9 @@ import { QueueProvider, useQueue, uuid } from '../../src/state/queue';
 
 const sampleDraft = {
   taskId: null,
-  formId: 'form-peritaje',
+  formId: 'form-monitoreo',
   title: 'Lote 14',
-  answers: { dano: '65' },
+  answers: { afectado: '25' },
   latitude: -33.4,
   longitude: -57.9,
   photos: 2,

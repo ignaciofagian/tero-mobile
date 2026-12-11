@@ -20,7 +20,7 @@ describe('modelo de paquetes', () => {
 
   it('agrupa "mis paquetes" por organización', () => {
     const groups = myPackagesByOrg();
-    expect(groups.map((g) => g.org.name)).toEqual(['Aseguradora Norte', 'Forestal Sur']);
+    expect(groups.map((g) => g.org.name)).toEqual(['Monitoreo Agro', 'Forestal Sur']);
     expect(groups.every((g) => g.items.length === 1)).toBe(true);
   });
 

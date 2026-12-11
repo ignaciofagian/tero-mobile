@@ -9,11 +9,11 @@ function Harness({ field }: { field: FormField }) {
   return <SurveyField field={field} value={value} onChange={setValue} />;
 }
 
-const peritaje = forms['form-peritaje'];
-const selectField = peritaje.fields.find((f) => f.id === 'fenologia')!;
-const numberField = peritaje.fields.find((f) => f.id === 'dano')!;
-const imageField = peritaje.fields.find((f) => f.id === 'fotos')!;
-const signatureField = peritaje.fields.find((f) => f.id === 'firma')!;
+const monitoreo = forms['form-monitoreo'];
+const selectField = monitoreo.fields.find((f) => f.id === 'fenologia')!;
+const numberField = monitoreo.fields.find((f) => f.id === 'afectado')!;
+const imageField = monitoreo.fields.find((f) => f.id === 'fotos')!;
+const signatureField = monitoreo.fields.find((f) => f.id === 'firma')!;
 const booleanField: FormField = { id: 'confirma', type: 'boolean', label: '¿Confirma?' };
 
 describe('SurveyField — interactividad del formulario', () => {
@@ -34,7 +34,7 @@ describe('SurveyField — interactividad del formulario', () => {
 
   it('un campo numérico acepta lo que se escribe', async () => {
     const { getByTestId } = await render(<Harness field={numberField} />);
-    const input = getByTestId('field-dano');
+    const input = getByTestId('field-afectado');
 
     await fireEvent.changeText(input, '80');
     expect(input.props.value).toBe('80');

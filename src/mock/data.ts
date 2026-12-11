@@ -126,12 +126,12 @@ export interface Org {
 }
 
 export const orgs: Org[] = [
-  { id: 'org-aseg', name: 'Aseguradora Norte' },
+  { id: 'org-agro', name: 'Monitoreo Agro' },
   { id: 'org-fore', name: 'Forestal Sur' },
 ];
 
 export const projects: Record<string, Project> = {
-  'prj-soja': { id: 'prj-soja', orgId: 'org-aseg', name: 'Siniestros soja 26/27', icon: 'clipboard-outline' },
+  'prj-soja': { id: 'prj-soja', orgId: 'org-agro', name: 'Recorrida soja 26/27', icon: 'clipboard-outline' },
   'prj-prend': { id: 'prj-prend', orgId: 'org-fore', name: 'Prendimiento Norte', icon: 'leaf-outline' },
 };
 
@@ -149,8 +149,8 @@ export const features: Record<string, Feature> = {
       { label: 'Cultivo', value: 'Soja' },
       { label: 'Siembra', value: '12/11' },
       { label: 'Superficie', value: '42 ha' },
-      { label: 'Suma asegurada', value: 'US$ 61.000' },
-      { label: 'Póliza', value: '#8842' },
+      { label: 'Variedad', value: 'DM 53i54' },
+      { label: 'Padrón', value: '#8842' },
     ],
   },
   'feat-l22': {
@@ -165,7 +165,7 @@ export const features: Record<string, Feature> = {
       { label: 'Cultivo', value: 'Soja' },
       { label: 'Siembra', value: '05/11' },
       { label: 'Superficie', value: '38 ha' },
-      { label: 'Póliza', value: '#8851' },
+      { label: 'Padrón', value: '#8851' },
     ],
   },
   'feat-l9': {
@@ -178,7 +178,7 @@ export const features: Record<string, Feature> = {
     },
     attrs: [
       { label: 'Cultivo', value: 'Soja' },
-      { label: 'Póliza', value: '#8830' },
+      { label: 'Padrón', value: '#8830' },
     ],
   },
   // Capa de referencia (solo fondo): un curso de agua.
@@ -196,7 +196,7 @@ export const features: Record<string, Feature> = {
 
 const layerLotes: Layer = {
   id: 'layer-lotes',
-  name: 'Lotes asegurados',
+  name: 'Lotes relevables',
   role: 'Operational',
   geometryType: 'polygon',
   featureIds: ['feat-l14', 'feat-l22', 'feat-l9'],
@@ -211,19 +211,19 @@ const layerCursos: Layer = {
 
 export const forms: Record<string, Form> = {
   // Modo TargetFeature: releva sobre un lote existente (elegís de la capa).
-  'form-peritaje': {
-    id: 'form-peritaje',
-    name: 'Peritaje granizo',
+  'form-monitoreo': {
+    id: 'form-monitoreo',
+    name: 'Monitoreo fitosanitario',
     version: 2,
     geometryMode: 'TargetFeature',
     targetLayerId: 'layer-lotes',
     fields: [
       { id: 'fenologia', type: 'select', label: 'Estado fenológico', required: true, options: ['V6', 'R1', 'R3', 'R5.3', 'R6'], sample: 'R5.3' },
-      { id: 'dano', type: 'number', label: '% de daño estimado', required: true, unit: '%', sample: '65' },
+      { id: 'afectado', type: 'number', label: '% afectado estimado', required: true, unit: '%', sample: '25' },
       { id: 'muestreo', type: 'number', label: 'Puntos de muestreo', sample: '8' },
       { id: 'fotos', type: 'image', label: 'Fotos georreferenciadas', required: true },
-      { id: 'obs', type: 'textarea', label: 'Observaciones', sample: 'Daño concentrado en el sector norte.' },
-      { id: 'firma', type: 'signature', label: 'Firma del asegurado' },
+      { id: 'obs', type: 'textarea', label: 'Observaciones', sample: 'Síntomas concentrados en el sector norte.' },
+      { id: 'firma', type: 'signature', label: 'Firma del responsable' },
     ],
   },
   // Modo CapturePoint: creás un punto nuevo donde encuentres algo (autoservicio).
@@ -248,7 +248,7 @@ export const packages: Record<string, FieldPackage> = {
     name: 'Zona sur — soja 26/27',
     version: 3,
     sizeLabel: '18 MB',
-    formIds: ['form-peritaje', 'form-hallazgo'],
+    formIds: ['form-monitoreo', 'form-hallazgo'],
     layers: [layerLotes, layerCursos],
     hasBaseMap: true,
     workAreaLabel: 'Seccional 7ª',
@@ -271,9 +271,9 @@ export const packages: Record<string, FieldPackage> = {
 };
 
 export const tasks: Task[] = [
-  { id: 'task-14', packageId: 'pkg-soja', title: 'Lote 14 — El Ombú', formId: 'form-peritaje', featureId: 'feat-l14', status: 'pending', dueLabel: 'vence 24/7' },
-  { id: 'task-22', packageId: 'pkg-soja', title: 'Lote 22 — La Loma', formId: 'form-peritaje', featureId: 'feat-l22', status: 'in_progress' },
-  { id: 'task-9', packageId: 'pkg-soja', title: 'Lote 9 — El Sauce', formId: 'form-peritaje', featureId: 'feat-l9', status: 'synced' },
+  { id: 'task-14', packageId: 'pkg-soja', title: 'Lote 14 — El Ombú', formId: 'form-monitoreo', featureId: 'feat-l14', status: 'pending', dueLabel: 'vence 24/7' },
+  { id: 'task-22', packageId: 'pkg-soja', title: 'Lote 22 — La Loma', formId: 'form-monitoreo', featureId: 'feat-l22', status: 'in_progress' },
+  { id: 'task-9', packageId: 'pkg-soja', title: 'Lote 9 — El Sauce', formId: 'form-monitoreo', featureId: 'feat-l9', status: 'synced' },
 ];
 
 export function orgName(orgId: string): string {
