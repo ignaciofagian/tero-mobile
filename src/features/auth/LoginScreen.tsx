@@ -14,8 +14,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
 
 export function LoginScreen({ navigation }: Props) {
   const { status, login } = useAuth();
-  const [email, setEmail] = useState(USE_MOCK ? 'perito@estudio.com' : 'user@demo.com');
-  const [password, setPassword] = useState(USE_MOCK ? 'demo1234' : 'user1234');
+  const [email, setEmail] = useState(USE_MOCK ? 'tecnico@demo.com' : '');
+  const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
