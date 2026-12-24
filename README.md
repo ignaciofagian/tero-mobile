@@ -1,199 +1,195 @@
 # Tero mobile
 
-Aplicación móvil Expo + React Native para trabajo de campo con conectividad
-intermitente. Un técnico sale a hacer una recorrida: camina lotes, mide,
-toma fotografías, completa formularios y firma. La señal va y viene, y el
-equipo puede apagarse a mitad de camino. La aplicación resuelve tres
-problemas que, en terreno, no pueden ocurrir:
+[Español](README.es.md)
 
-- que un relevamiento se pierda;
-- que se duplique al reintentar;
-- que el técnico deba pensar en *¿hay red?* para decidir si guarda o no.
+Expo + React Native app for field work with unreliable connectivity. A
+technician walks the plots, takes measurements and photos, fills in forms and
+signs them. The signal comes and goes, and the phone can turn off halfway. The
+app is designed to avoid three problems in the field:
 
-La regla de diseño es una sola: **todo lo que se guarda, se guarda local
-primero**. La red es consecuencia, no condición. Cuando hay conexión, los
-relevamientos suben en un batch idempotente, sin duplicados.
+- losing a survey;
+- duplicating it on a retry;
+- making the technician wonder *"is there a connection?"* before saving.
 
-## Qué se publica aquí
+There is one design rule: **everything is saved locally first**. The network is
+a consequence, not a condition. When there is a connection, surveys are uploaded
+in an idempotent batch, without duplicates.
 
-Este repositorio contiene **sólo la aplicación móvil**, y es **standalone**:
-se descarga, se corre, y se usa el flujo completo con datos de ejemplo. No
-requiere ningún servidor para probarla.
+> **Current state:** the survey queue is kept in memory, so closing the app loses
+> the surveys that were not uploaded. Saving it on the device with SQLite is the
+> next step (see [Status](#status)).
 
-- **Modo demo** (por defecto): la aplicación arranca contra un conjunto de
-  datos mock y permite ejercitar login, exploración de paquetes,
-  formularios, mapa, cola de sincronización y navegación completa. Es el
-  camino recomendado para evaluar el código.
-- **Modo conectado** (opcional): la aplicación habla con un backend REST
-  que implementa el contrato descrito más abajo (endpoints `/api/auth/*`,
-  `/api/field/*`). Ese backend **no forma parte de este repositorio** y no
-  es público. El contrato está documentado para que, quien lo necesite,
-  pueda implementarlo.
+## What is in this repository
 
-## Capturas
+This repository contains **only the mobile app**, and it is **standalone**: you
+can download it, run it and go through the whole flow with sample data. It does
+not need a server.
+
+- **Demo mode** (default): the app starts with mock data and covers login,
+  packages, forms, map, sync queue and navigation. This is the recommended way
+  to evaluate the code.
+- **Connected mode** (optional): the app talks to a REST backend that implements
+  the contract described below (`/api/auth/*` and `/api/field/*`). That backend
+  **is not part of this repository** and is not public. The contract is
+  documented so that anyone who needs it can implement it.
+
+## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/01-login.jpg" width="220" alt="Pantalla de ingreso" />
-  <img src="docs/screenshots/02-packages.jpg" width="220" alt="Mis paquetes" />
-  <img src="docs/screenshots/03-package-tabs.jpg" width="220" alt="Tabs del paquete" />
+  <img src="docs/screenshots/01-login.jpg" width="220" alt="Login screen" />
+  <img src="docs/screenshots/02-packages.jpg" width="220" alt="My packages" />
+  <img src="docs/screenshots/03-package-tabs.jpg" width="220" alt="Package tabs" />
 </p>
 <p align="center">
-  <img src="docs/screenshots/04-map.jpg" width="220" alt="Mapa con lotes y curso de agua" />
-  <img src="docs/screenshots/05-survey.jpg" width="220" alt="Formulario de relevamiento" />
-  <img src="docs/screenshots/06-sync.jpg" width="220" alt="Cola de sincronización" />
+  <img src="docs/screenshots/04-map.jpg" width="220" alt="Map with plots and a watercourse" />
+  <img src="docs/screenshots/05-survey.jpg" width="220" alt="Survey form" />
+  <img src="docs/screenshots/06-sync.jpg" width="220" alt="Sync queue" />
 </p>
 
 ## Stack
 
-| Área | Elección |
+| Area | Choice |
 |---|---|
 | Framework | Expo SDK 57 + React Native 0.86 |
-| Lenguaje | TypeScript 6 |
-| Estilos | NativeWind (Tailwind) |
-| Navegación | React Navigation (stack + tabs) |
-| Datos remotos | TanStack Query |
-| Mapa | MapLibre GL en WebView (nativo e iframe en web) |
-| Almacenamiento seguro | expo-secure-store (Keychain / Keystore) |
-| Pruebas | Jest + @testing-library/react-native |
+| Language | TypeScript 6 |
+| Styles | NativeWind (Tailwind) |
+| Navigation | React Navigation (stack + tabs) |
+| Remote data | TanStack Query |
+| Map | MapLibre GL in a WebView (an iframe on web) |
+| Secure storage | expo-secure-store (Keychain / Keystore) |
+| Tests | Jest + @testing-library/react-native |
 
-## Ejecución local
+## Running it locally
 
 ```bash
 npm install
 npm start
 ```
 
-Escanear el código QR con **Expo Go**, o usar `a` / `i` para emulador y `w`
-para web.
+Scan the QR code with **Expo Go**, or press `a` / `i` for an emulator and `w`
+for web.
 
-Sin la variable `EXPO_PUBLIC_API_URL`, la aplicación arranca en **modo demo**
-con los datos de ejemplo. En este modo la contraseña del login puede quedar
-vacía: el flujo completo está disponible sin red.
+Without the `EXPO_PUBLIC_API_URL` variable, the app starts in **demo mode** with
+the sample data. In this mode the login password can be left empty: the whole
+flow works without a network.
 
-Para conectar a un backend que implemente el contrato:
+To connect to a backend that implements the contract:
 
 ```bash
-# Web / iOS simulador
+# Web / iOS simulator
 EXPO_PUBLIC_API_URL=http://localhost:5199 npm start
 
-# Emulador Android
+# Android emulator
 EXPO_PUBLIC_API_URL=http://10.0.2.2:5199 npm start
 
-# Teléfono físico (misma red Wi-Fi)
-EXPO_PUBLIC_API_URL=http://<IP-del-host>:5199 npm start
+# Physical phone (same Wi-Fi network)
+EXPO_PUBLIC_API_URL=http://<host-IP>:5199 npm start
 ```
 
-Pruebas: `npm test`. Verificación de tipos: `npx tsc --noEmit`.
+Tests: `npm test`. Type checking: `npx tsc --noEmit`.
 
-## Puntos de interés técnico
+## Technical highlights
 
-**Sincronización por batch idempotente** — [`src/state/queue.tsx`](src/state/queue.tsx)
+**Idempotent batch sync** — [`src/state/queue.tsx`](src/state/queue.tsx)
 
-Cada relevamiento se crea con un `clientId` (UUID generado en el dispositivo).
-El endpoint `POST /api/field/surveys/sync` acepta el arreglo completo y
-deduplica por `clientId`. Reenviar el mismo batch dos veces cuenta como una
-sola inserción. Esto elimina de raíz la clase de errores de *«se guardó pero
-no se sabe si llegó»*.
+Every survey is created with a `clientId`, a UUID generated on the device. The
+`POST /api/field/surveys/sync` endpoint takes the whole array and deduplicates by
+`clientId`. Sending the same batch twice counts as a single insert. This removes
+the *"it was saved, but did it arrive?"* class of errors.
 
-**Paquete con manifiesto congelado** — [`src/mock/data.ts`](src/mock/data.ts)
+**Packages with a frozen manifest** — [`src/mock/data.ts`](src/mock/data.ts)
 
-La unidad de trabajo no es el proyecto: es un **paquete**. El paquete trae
-un manifiesto *congelado* (formularios con schema, capas curadas, mapa
-base, área de trabajo) para que el técnico opere contra una versión
-consistente aun cuando la configuración se edite del lado servidor mientras
-él está en el campo. Los datos de las capas se cachean aparte
-(`featuresUrl`); las tareas fluyen en vivo.
+The unit of work is not the project, it is a **package**. A package carries a
+*frozen* manifest (forms with their schema, curated layers, base map, work area),
+so the technician works against a consistent version even if the configuration is
+edited on the server in the meantime. Layer data is cached separately
+(`featuresUrl`), and tasks are live.
 
-**Formulario dinámico por schema** — [`src/features/survey/`](src/features/survey)
+**Schema-driven forms** — [`src/features/survey/`](src/features/survey)
 
-Un formulario es un JSON con tipos de campo (`text`, `select`, `number`,
-`image`, `signature`, …) más un `geometryMode` que define cómo se asocia la
-geometría:
+A form is a JSON document with field types (`text`, `select`, `number`, `image`,
+`signature`, …) and a `geometryMode` that defines how the geometry is attached:
 
-- `TargetFeature` — releva sobre un elemento existente de una capa.
-- `CapturePoint` — crea un punto nuevo; el punto *es* el relevamiento.
-- `None` — sin geometría.
+- `TargetFeature`: surveys an existing feature of a layer.
+- `CapturePoint`: creates a new point; the point *is* the survey.
+- `None`: no geometry.
 
-Agregar un tipo nuevo de relevamiento no toca código mobile: se agrega al
-manifiesto.
+Adding a new kind of survey does not touch the mobile code: it is added to the
+manifest.
 
-**Mapa real en WebView** — [`src/features/map/`](src/features/map)
+**A real map in a WebView** — [`src/features/map/`](src/features/map)
 
-MapLibre GL con tiles OSM dentro de `react-native-webview` en nativo, y
-`iframe` + blob URL en web (los Web Workers de MapLibre requieren esa
-indirección para arrancar). El picker del mapa se adapta al `geometryMode`
-del formulario.
+MapLibre GL with OSM tiles inside `react-native-webview` on native, and an
+`iframe` with a blob URL on web (MapLibre's Web Workers need that indirection to
+start). The map picker adapts to the form's `geometryMode`.
 
-**Autenticación con refresh transparente** — [`src/shared/api/client.ts`](src/shared/api/client.ts)
+**Authentication with transparent refresh** — [`src/shared/api/client.ts`](src/shared/api/client.ts)
 
-JWT persistido en Keychain / Keystore nativo y `localStorage` en web. Ante
-un `401`, la capa de API dispara el refresh y reintenta el request original
-sin que la pantalla se entere. Si el refresh también falla, cierra sesión.
+The JWT is stored in the native Keychain / Keystore, and in `localStorage` on
+web. On a `401`, the API layer refreshes the token and retries the original
+request without the screen noticing. If the refresh also fails, it signs out.
 
-## Contrato esperado del backend
+## Expected backend contract
 
-Para el modo conectado, el servidor debe implementar al menos los
-siguientes endpoints. Las *shapes* de los tipos viven en
-[`src/mock/data.ts`](src/mock/data.ts) (modelo de dominio) y
-[`src/features/*/api.ts`](src/features) (requests y respuestas).
+For the connected mode, the server must implement at least these endpoints. The
+types are in [`src/mock/data.ts`](src/mock/data.ts) (domain model) and
+[`src/features/*/api.ts`](src/features) (requests and responses).
 
-| Endpoint | Rol |
+| Endpoint | Purpose |
 |---|---|
-| `POST /api/auth/login` | Credenciales → `{ accessToken, refreshToken, accessTokenExpiresOnUtc }`. |
-| `POST /api/auth/refresh` | Refresh token → nuevo par de tokens. |
-| `GET /api/auth/me` | Datos del usuario autenticado. |
-| `GET /api/core/organizations` | Organizaciones a las que pertenece el usuario. |
-| `GET /api/field/packages/mine` | Paquetes del relevador, por organización. |
-| `GET /api/field/packages/{id}/releases/latest` | Manifiesto congelado del paquete. |
-| `GET /api/field/tasks/mine` | Tareas vivas, fuera del paquete. |
-| `POST /api/field/surveys/sync` | Batch de relevamientos, idempotente por `clientId`. |
+| `POST /api/auth/login` | Credentials → `{ accessToken, refreshToken, accessTokenExpiresOnUtc }`. |
+| `POST /api/auth/refresh` | Refresh token → new pair of tokens. |
+| `GET /api/auth/me` | Data of the signed-in user. |
+| `GET /api/core/organizations` | Organizations the user belongs to. |
+| `GET /api/field/packages/mine` | The technician's packages, by organization. |
+| `GET /api/field/packages/{id}/releases/latest` | Frozen manifest of the package. |
+| `GET /api/field/tasks/mine` | Live tasks, outside the package. |
+| `POST /api/field/surveys/sync` | Batch of surveys, idempotent by `clientId`. |
 
-Los *features* de las capas se descargan desde una URL incluida en el
-manifiesto (`featuresUrl`), que puede resolverse a archivos estáticos o a
-una API separada.
+Layer features are downloaded from a URL in the manifest (`featuresUrl`), which
+can point to static files or to a separate API.
 
-## Estructura
+## Structure
 
 ```
 src/
-  mock/data.ts           Modelo + datos de ejemplo (espejan el contrato del backend)
-  state/queue.tsx        Cola de relevamientos + clientId (idempotencia)
-  shared/api/            Cliente HTTP con JWT + refresh transparente
-  shared/storage.ts      SecureStore nativo / localStorage web
-  navigation/            Stack raíz + tabs del paquete
-  components/            UI compartida: Screen, TopBar, Card, Pill, Field, …
+  mock/data.ts           Model + sample data (mirrors the backend contract)
+  state/queue.tsx        Survey queue + clientId (idempotency)
+  shared/api/            HTTP client with JWT + transparent refresh
+  shared/storage.ts      Native SecureStore / localStorage on web
+  navigation/            Root stack + package tabs
+  components/            Shared UI: Screen, TopBar, Card, Pill, Field, …
   features/
-    auth/                Login + sesión persistida
-    core/                Organizaciones (multi-tenant)
-    packages/            Mis paquetes + descarga
-    tasks/               Tareas asignadas (live, fuera del paquete)
-    relevar/             Autoservicio: formularios del paquete
-    map/                 Mapa MapLibre + picker adaptado al formulario
-    survey/              Formulario dinámico (tres modos de geometría)
-    sync/                Cola de sincronización
+    auth/                Login + persisted session
+    core/                Organizations (multi-tenant)
+    packages/            My packages + download
+    tasks/               Assigned tasks (live, outside the package)
+    relevar/             Self-service: the package's forms
+    map/                 MapLibre map + picker adapted to the form
+    survey/              Dynamic form (three geometry modes)
+    sync/                Sync queue
 tests/                   Jest + RN Testing Library (api, state, data, survey)
 ```
 
-## Estado
+## Status
 
-Implementación de referencia: el flujo completo (login → paquete → relevar
-→ sync) está navegable en modo demo, con los datos de ejemplo incluidos.
-Las piezas que siguen en el roadmap del lado nativo:
+Reference implementation: the whole flow (login → package → survey → sync) can be
+navigated in demo mode with the included sample data. The roadmap on the native
+side:
 
-| Fase | Alcance |
+| Phase | Scope |
 |---|---|
-| 0 | Esqueleto de UI, navegación y datos mock. |
-| 1 | Login real con JWT, sesión persistida y capa de API tipada. |
-| 2 | Datos reales desde `packages/mine` y caché en SQLite. |
-| 3 | GPS, cámara y guardado en cola local. |
-| 4 | Sincronización por batch con reintentos (cierra el ciclo). |
-| 5 | Mapa offline (tiles del área en disco). |
+| 0 | UI skeleton, navigation and mock data. |
+| 1 | Real login with JWT, persisted session and a typed API layer. |
+| 2 | Real data from `packages/mine` and a SQLite cache. |
+| 3 | GPS, camera and saving to the local queue. |
+| 4 | Batch sync with retries (closes the loop). |
+| 5 | Offline map (tiles of the area on disk). |
 
-La aplicación no es *production-ready*. Es la base técnica sobre la que se
-construye una aplicación de relevamiento concreta: el modelo de datos y la
-arquitectura están pensados para no ser reescritos al aterrizar un caso
-real.
+The app is not production-ready. It is the technical base for a specific survey
+app: the data model and the architecture are meant to survive the move to a real
+case without a rewrite.
 
-## Licencia
+## License
 
-MIT. Ver [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
